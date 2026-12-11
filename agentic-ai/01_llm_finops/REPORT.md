@@ -24,7 +24,7 @@ Le prompt exact, envoyé mot pour mot aux deux IA, chacune dans une conversation
 | **Outil / plateforme utilisé** | Claude, application de chat standard | Mistral Vibe, l'agent de programmation de Mistral |
 | **Date du test** | 11/12/2026 | 11/12/2026 |
 
-**Remarque :** Claude Sonnet 5.5 et Mistral Medium 3.5 sont tous les deux des modèles polyvalents : Mistral présente Medium 3.5 comme un modèle qui réunit conversation, raisonnement et code. Mistral Large 4 était verrouillé dans Vibe (offre supérieure requise). Ici, la spécialisation « code » vient surtout de **l'outil** : Vibe est un agent de programmation, avec des instructions système orientées code, alors que le chat Claude est un assistant généraliste.
+**Remarque :** Claude Sonnet 5.5 et Mistral Medium 3.5 sont tous les deux des modèles polyvalents : Mistral présente Medium 3.5 comme un modèle qui réunit conversation, raisonnement et code. Ici, la spécialisation « code » vient surtout de **l'outil** : Vibe est un agent de programmation, avec des instructions système orientées code, alors que le chat Claude est un assistant généraliste.
 
 ## 3. Comparaison des réponses
 
