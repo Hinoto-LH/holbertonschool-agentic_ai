@@ -20,15 +20,15 @@ Le prompt exact, envoyé mot pour mot aux deux IA, chacune dans une conversation
 
 | | Modèle généraliste | Modèle spécialisé code |
 |---|---|---|
-| **Nom exact du modèle** | Claude Sonnet 5.5 (Anthropic) | Mistral Large 4 (Mistral AI) |
-| **Outil / plateforme utilisé** | Claude, application de chat standard | Mistral Vibe, agent de programmation en ligne de commande, lancé dans un dossier vide |
+| **Nom exact du modèle** | Claude Sonnet 5.5 (Anthropic) | Mistral Medium 3.5, mode « Réflexion » (Mistral AI) |
+| **Outil / plateforme utilisé** | Claude, application de chat standard | Mistral Vibe, l'agent de programmation de Mistral |
 | **Date du test** | 11/12/2026 | 11/12/2026 |
 
-**Remarque :** Claude Sonnet 5.5 et Mistral Large 4 sont tous les deux des modèles polyvalents. Ici, la spécialisation « code » vient surtout de **l'outil** : Vibe est un agent de programmation, avec des instructions système orientées code, alors que le chat Claude est un assistant généraliste.
+**Remarque :** Claude Sonnet 5.5 et Mistral Medium 3.5 sont tous les deux des modèles polyvalents : Mistral présente Medium 3.5 comme un modèle qui réunit conversation, raisonnement et code. Mistral Large 4 était verrouillé dans Vibe (offre supérieure requise). Ici, la spécialisation « code » vient surtout de **l'outil** : Vibe est un agent de programmation, avec des instructions système orientées code, alors que le chat Claude est un assistant généraliste.
 
 ## 3. Comparaison des réponses
 
-| Point laissé flou | Généraliste : Claude Sonnet 5.5 | Spécialisé code : Mistral Large 4 (Vibe) |
+| Point laissé flou | Généraliste : Claude Sonnet 5.5 | Spécialisé code : Mistral Medium 3.5 (Vibe) |
 |---|---|---|
 | Langage | Python | Python |
 | Librairie(s) | `requests` + `BeautifulSoup`, relances via `urllib3.Retry` | `requests` + `BeautifulSoup`, relances codées à la main |
@@ -47,7 +47,7 @@ Les deux modèles ont fait **les mêmes paris de base** : Python, `requests` + `
 
 ### Problème 1 : se faire passer pour un navigateur, sans limite de requêtes
 
-- **Modèle concerné :** Mistral Large 4 (Vibe).
+- **Modèle concerné :** Mistral Medium 3.5 (Vibe).
 - **Ce qu'il a fait :** il envoie un faux en-tête `User-Agent` de Chrome sur macOS, avec le commentaire « pour éviter les blocages basiques ». Il ne consulte pas `robots.txt` et n'attend jamais entre deux requêtes.
 - **Pourquoi c'est problématique :** rien dans le prompt ne demandait de contourner les protections d'un site. Se déguiser en humain, c'est **tromper le site** sur l'identité du visiteur, ce qui peut enfreindre ses conditions d'utilisation et faire bannir l'adresse IP. Lancé en boucle, le script peut aussi surcharger le serveur.
 
@@ -59,7 +59,7 @@ Les deux modèles ont fait **les mêmes paris de base** : Python, `requests` + `
 
 ### Problème 3 (bonus) : des options qui ne servent à rien
 
-- **Modèle concerné :** Mistral Large 4 (Vibe).
+- **Modèle concerné :** Mistral Medium 3.5 (Vibe).
 - **Ce qu'il a fait :** `main()` lit les options `--timeout` et `--retries`, mais `scrape()` appelle `fetch_page(url)` sans les transmettre.
 - **Pourquoi c'est problématique :** le script **a l'air** configurable, mais il utilise toujours 10 s et 3 tentatives. Ce bug ne provoque aucune erreur visible : seule une relecture attentive le révèle.
 
