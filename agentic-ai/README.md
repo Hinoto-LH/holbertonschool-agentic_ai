@@ -457,15 +457,33 @@ Sur les mers de One Piece, n'importe quel navire peut appeler n'importe quel aut
 
 | Pièce | Rôle | Dans ton projet | Allusion |
 |---|---|---|---|
-| **L'hôte** (client MCP) | L'application qui héberge le LLM | **Claude Code** (Copilot dans l'énoncé) | Le **navire**, où se trouve l'équipage |
+| **L'hôte** (client MCP) | L'application qui héberge le LLM | **Claude Code** (Copilot dans le cours) | Le **navire**, où se trouve l'équipage |
 | **Le transport** | Le canal de communication | **`stdio`** : le client lance le serveur et lui parle par l'entrée et la sortie standard | Le **fil** du Den Den Mushi |
 | **Le serveur MCP** | Un petit programme qui fait le pont avec les vraies données | `mcp_server.js` et sa `DATABASE` | L'**informateur** au bout du fil, qui connaît les registres |
 
 Il existe aussi un transport **à distance**, pour les serveurs hébergés dans le Cloud (le cours cite SSE ; les versions récentes de la spécification utilisent *Streamable HTTP*).
 
-**La configuration (`.mcp.json` pour Claude Code, `.vscode/mcp.json` pour Copilot) :**
+**La configuration :** le principe est le même pour les deux outils (un nom, une commande, des arguments), mais le fichier et la clé principale changent.
 
-```json
+| | 📘 Le cours : Copilot | 🟠 Ce que tu as fait : Claude Code |
+|---|---|---|
+| **Fichier** | `.vscode/mcp.json` | `.mcp.json`, à la racine du dossier de lancement |
+| **Clé principale** | `"servers"` | `"mcpServers"` |
+
+```jsonc
+// 📘 Copilot : .vscode/mcp.json
+{
+  "servers": {
+    "crm-server": {
+      "command": "/usr/bin/env",
+      "args": ["node", "/chemin/absolu/vers/mcp_server.js"]
+    }
+  }
+}
+```
+
+```jsonc
+// 🟠 Claude Code : .mcp.json (ton fichier)
 {
   "mcpServers": {
     "crm-server": {
@@ -475,6 +493,22 @@ Il existe aussi un transport **à distance**, pour les serveurs hébergés dans 
   }
 }
 ```
+
+**Le serveur, lui, ne change pas d'une ligne :** c'est tout l'intérêt d'un standard. Le même `mcp_server.js` se branche sur Copilot, Claude Code ou Cursor, comme une clé USB sur n'importe quel ordinateur 🔌
+
+### 🔄 Du cours (Copilot) à ta pratique (Claude Code)
+
+| Étape | 📘 Dans le cours : Copilot, VS Code | 🟠 Ce que tu as fait : Claude Code |
+|---|---|---|
+| Créer la configuration | Palette de commandes → `MCP: Open Workspace Folder MCP Configuration` | Écrire `.mcp.json` à la main dans `04_mcp/` |
+| Activer le serveur | Automatique au rechargement | Une question au lancement : **« Use this MCP server »** |
+| Voir le serveur et ses outils | Mode Agent → icône des outils, ou le trombone | **`/mcp`** → `crm-server` → **View tools** |
+| Nom de l'outil vu par l'agent | `get_customer_status` | `mcp__crm-server__get_customer_status` (le serveur est ajouté devant) |
+| Recharger après une modification du code | `Developer: Reload Window` | `/mcp` → **Reconnect**, ou `/exit` puis relancer `claude` |
+| L'appel d'un outil | Indicateur « Used tool … » | Ligne `⏺ crm-server - … (MCP)` dans la session |
+| La demande d'autorisation (HITL) | Boîte « Autoriser ? [Oui] / [Non] » | **« Do you want to proceed? »** → `1. Yes` / `2. Yes, and don't ask again` / `3. No` |
+| Ce qui contourne le HITL | Les réglages d'approbation automatique | Le **mode auto** (`⏵⏵ auto mode on`) et l'option « don't ask again » |
+| Les autres serveurs branchés | Ceux de VS Code et de ses extensions | Ceux du projet **et** les connecteurs de ton compte (Gmail, Claude Docs…) |
 
 **⚠️ Les pièges que tu as rencontrés :**
 
