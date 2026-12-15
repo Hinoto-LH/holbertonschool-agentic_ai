@@ -3,3 +3,6 @@
 
 # Dépendances npm
 node_modules/
+
+# Rapports de couverture générés par Jest
+coverage/

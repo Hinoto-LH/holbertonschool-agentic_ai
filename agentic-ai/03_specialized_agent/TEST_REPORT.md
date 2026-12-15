@@ -10,7 +10,9 @@ Adapté de la requête Copilot de l'énoncé (`@workspace` et `#editor` sont rem
 Génère la suite de tests exhaustive pour src/cart_calculator.js dans un nouveau fichier de test. Tu dois appliquer rigoureusement notre standard de test.
 ```
 
-Le prompt ne mentionne ni Jest, ni le pattern AAA, ni la convention de nommage, ni l'interdiction de modifier `/src`. L'agent a retrouvé seul toutes ces règles grâce à ses instructions persistantes (`CLAUDE.md`), qui lui imposent de lire `MEMORY.md` et `TESTING_GUIDELINES.md` avant chaque tâche.
+Le prompt ne mentionne ni Jest, ni le pattern AAA, ni la convention de nommage, ni l'interdiction de modifier `/src`. L'agent a appliqué toutes ces règles parce qu'elles étaient déjà dans son contexte : lors de l'initialisation (tâche 0), il avait lu `CLAUDE.md`, `MEMORY.md` et `TESTING_GUIDELINES.md`.
+
+**Remarque :** cette session avait été lancée depuis le dossier voisin `02_context_engineering/`. Le `CLAUDE.md` n'a donc pas été chargé automatiquement au démarrage : l'agent l'a lu pendant l'initialisation, à la demande du prompt. Le test de contexte (`CONTEXT_TEST.md`) a ensuite été mené depuis `03_specialized_agent/`, où le `CLAUDE.md` est chargé dès le lancement.
 
 ## 1. Le fichier de test généré
 
