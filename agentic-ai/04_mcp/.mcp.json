@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "crm-server": {
+      "command": "/usr/bin/env",
+      "args": ["node", "/Users/hinoto/holbertonschool-agentic_ai/agentic-ai/04_mcp/mcp_server.js"]
+    }
+  }
+}
