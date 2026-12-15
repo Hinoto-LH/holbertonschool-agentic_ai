@@ -11,6 +11,9 @@
 | `01_llm_finops` | [FINOPS.md](01_llm_finops/FINOPS.md) | Chaque token se paie, et une boucle coûte cher |
 | `02_context_engineering` | [CONTEXT.md](02_context_engineering/CONTEXT.md) | Donner le bon contexte pour que l'IA copie l'existant |
 | `02_context_engineering` | [SECURITY_REVIEW.md](02_context_engineering/SECURITY_REVIEW.md) | Piloter un agent et **relire** son travail |
+| `03_specialized_agent` | [CLAUDE.md](03_specialized_agent/CLAUDE.md) | Forger un agent spécialisé avec des instructions permanentes |
+| `03_specialized_agent` | [TEST_REPORT.md](03_specialized_agent/TEST_REPORT.md) | Faire appliquer un Skill d'entreprise (le pattern AAA) |
+| `03_specialized_agent` | [CONTEXT_TEST.md](03_specialized_agent/CONTEXT_TEST.md) | Tester la saturation du contexte et la purge |
 
 ---
 
@@ -286,6 +289,150 @@ Pour vérifier un mot de passe haché, on **hache ce que l'utilisateur a tapé**
 
 ---
 
+# 🤖 Partie 4 : l'agent spécialisé (`03_specialized_agent`)
+
+## 20. Le syndrome du couteau suisse
+
+**⚔️ Allusion : l'équipage de Luffy.**
+Un équipage où tout le monde fait un peu de tout ne survit pas sur Grand Line. Chez les Mugiwara, chacun a **son poste** : Zoro au sabre, Nami à la navigation, Sanji en cuisine, Chopper à l'infirmerie.
+
+Un LLM non configuré est un **couteau suisse** : il essaie d'être utile pour n'importe quelle demande, et il répond de la façon la plus **« statistiquement moyenne »** possible. Pour du code, il pioche dans des millions de dépôts, amateurs comme experts.
+
+Un **agent spécialisé**, c'est un LLM auquel on attache **à chaque requête** une directive cachée : le **System Prompt**. Elle agit comme une **fiche de poste** stricte, qui resserre ses prédictions sur un domaine d'expertise précis.
+
+## 21. Le framework PRRF : la fiche de poste de l'agent
+
+**📋 Allusion : le contrat d'un nouveau membre d'équipage.**
+
+| Pilier | Ce qu'il définit | Dans ton `CLAUDE.md` | Allusion |
+|---|---|---|---|
+| **P**ersona | Son identité et son niveau | « Tu es un ingénieur QA Senior. » | Le **surnom** de l'avis de recherche : « Zoro, le chasseur de pirates » |
+| **R**ôle | Son unique mission | Uniquement des tests | Son **poste à bord** : sabreur, et rien d'autre |
+| **R**ègles | Ses garde-fous et sa stack | Jest, **jamais** toucher `/src` | Le **code d'honneur** : Sanji ne se bat **jamais** avec les mains, quoi qu'il arrive |
+| **F**ormat | La forme de ses réponses | Un court résumé de ce qui est couvert | Le **rapport** que Nami exige après chaque expédition |
+
+**R-C-T-C-F ou PRRF ?** R-C-T-C-F structure **un prompt**, pour une tâche. PRRF structure **une fiche de poste permanente**, valable pour toutes les tâches de l'agent.
+
+**Le cas difficile, prévu dans ton `CLAUDE.md` :** que fait l'agent s'il trouve un bug dans `/src` ? Ta consigne : « préviens-moi seulement de la modification à faire ». Résultat : il a signalé 4 anomalies, sans en corriger aucune 👏
+
+## 22. Activer l'agent au niveau du projet
+
+**🏴‍☠️ Allusion : le Jolly Roger hissé sur le navire.**
+Les règles d'un navire s'appliquent à tous ceux qui sont **à bord**. Encore faut-il monter sur **le bon navire** !
+
+Plutôt que de recopier la fiche de poste à chaque question, on l'**industrialise** dans un fichier lu automatiquement :
+
+| Outil | Fichier d'instructions permanentes |
+|---|---|
+| GitHub Copilot | `.github/copilot-instructions.md` |
+| Cursor | `.cursorrules` |
+| **Claude Code** | **`CLAUDE.md`**, à la racine du projet |
+
+**⚠️ Le piège que tu as découvert :** Claude Code charge le `CLAUDE.md` du dossier **où tu le lances** (et ceux des dossiers parents). Lancé depuis `02_context_engineering/`, ton agent ne voyait **pas** le `CLAUDE.md` du dossier voisin `03_specialized_agent/`. **Toujours lancer l'agent dans le dossier du projet.**
+
+```bash
+cd agentic-ai/03_specialized_agent && claude
+```
+
+## 23. Les Skills : standardiser la production
+
+**🥋 Allusion : le Rokushiki du CP9.**
+Tous les agents du CP9 maîtrisent **les six mêmes techniques**, exécutées exactement de la même façon. Quel que soit l'agent envoyé, le résultat est prévisible.
+
+Un **Skill** est un bloc de consignes **réutilisable** qui décrit **exactement** comment exécuter une tâche selon les normes de l'entreprise. Sans Skill, chaque développeur obtient un style de test différent, et l'équipe accumule de la **dette de maintenabilité**.
+
+**Ton Skill : `TESTING_GUIDELINES.md`**
+
+1. **Nommage** : `should_[COMPORTEMENT]_when_[CONDITION]`, en anglais.
+2. **Le pattern AAA** :
+
+```js
+it('should_return_zero_when_cart_is_empty', () => {
+    // Arrange : préparer les données
+    const items = [];
+
+    // Act : un seul appel de la fonction testée
+    const total = calculateTotal(items);
+
+    // Assert : vérifier le résultat
+    expect(total).toBe(0);
+});
+```
+
+**Le retour sur investissement :** les tests générés passent la revue de code **du premier coup**. On ne perd plus de temps en allers-retours sur le style.
+
+**🔍 Vu dans `TEST_REPORT.md` :** avec un prompt de **deux phrases**, ton agent a produit 24 tests, tous conformes au Skill (24 sur 24 pour le nommage et l'AAA).
+
+## 24. Les tests de caractérisation
+
+**📸 Allusion : la photo de l'avis de recherche.**
+Un avis de recherche montre le pirate **tel qu'il est aujourd'hui**, cicatrices comprises. On ne le retouche pas.
+
+Ton agent a écrit `should_count_one_unit_when_quantity_is_zero` : un test qui **vérifie le bug** de la quantité 0 au lieu de le corriger. C'est un **test de caractérisation** : il « photographie » le comportement **actuel** du code, avant une migration. Si quelqu'un modifie ce comportement, le test le signale tout de suite.
+
+## 25. La mémoire externe : `MEMORY.md`
+
+**📖 Allusion : le journal de bord du navire.**
+Un capitaine peut oublier, mais le **journal de bord** garde la trace de chaque décision, de chaque cap et de chaque escale.
+
+Un LLM souffre d'**amnésie native** : ferme ta session le soir, et l'agent a tout oublié le lendemain. `MEMORY.md` est le **journal de bord du projet, écrit pour la machine** :
+
+| Section | Contenu |
+|---|---|
+| 🛠️ Stack et conventions | Node.js, Jest, pas de TypeScript |
+| 📐 Décisions d'architecture | La dette des euros au lieu des centimes, l'interdiction de toucher `/src` |
+| 📊 État actuel et prochaine étape | Couvrir le calculateur avant la migration |
+
+**Le protocole d'initialisation**, à chaque nouvelle session :
+
+```text
+Initialise-toi en lisant le fichier de mémoire du projet. Fais un résumé court de ce que tu as compris.
+```
+
+**Avec Claude Code, il existe deux couches de mémoire :**
+
+| Mémoire | Qui l'écrit | Contenu |
+|---|---|---|
+| `CLAUDE.md` et `MEMORY.md` | **Toi** | Les règles et les décisions du projet |
+| La mémoire automatique de Claude Code | **Claude**, au fil des sessions | Ce qu'il a appris de toi : tes préférences, ta façon de travailler |
+
+Tu l'as vu en vrai : ton agent QA a retrouvé tout seul que « c'est toi qui pilotes », une règle que tu n'avais pas écrite dans son `CLAUDE.md`.
+
+## 26. La saturation du contexte
+
+**🍖 Allusion : Luffy après un festin géant.**
+Luffy peut manger énormément… mais avec le ventre trop plein, il s'endort au milieu du combat.
+
+À chaque échange, l'agent **relit tout l'historique**. Plus on colle de logs et d'erreurs, plus la fenêtre de contexte **s'engorge**. Avec *Lost in the Middle*, ses instructions finissent noyées au milieu : c'est la **dégradation silencieuse**. L'exemple du cours : après 5 000 lignes de logs, l'agent oublie qu'il doit utiliser TailwindCSS et écrit du CSS en ligne.
+
+**Les trois remèdes :**
+
+| Remède | Principe | Allusion |
+|---|---|---|
+| **Context Truncation** | Dès qu'un bug est résolu, ouvrir une **nouvelle session** : moins de tokens, et l'agent retrouve toute sa lucidité | Repartir le ventre vide 😄 |
+| **Summarize & Restart** | Faire résumer les choix validés en 5 points, ouvrir une session vierge, y coller le résumé, et continuer | L'**ellipse de 2 ans** : l'équipage se sépare, puis repart plus fort avec l'essentiel |
+| **Mise à jour de la mémoire** | À la fin d'une fonctionnalité, faire inscrire dans `MEMORY.md` ce qui vient d'être terminé | Écrire l'escale dans le **journal de bord** |
+
+**🔍 Vu dans `CONTEXT_TEST.md` :**
+
+- **Avec 2 messages de Lorem Ipsum**, ton agent n'a rien oublié : quelques centaines de tokens, contre une fenêtre de plusieurs centaines de milliers. Pour saturer, il faudrait un historique **bien** plus long.
+- **Dans le mauvais dossier**, la règle n'était pas dans son contexte. Il a répondu « je ne m'en souvenais pas » et il est allé **relire** le fichier au lieu d'inventer. **Un agent outillé peut aller chercher l'information** : c'est Zoro qui sort enfin la carte de Nami 🗺️
+- **On n'a pas forcé le résultat.** Une expérience honnête vaut mieux qu'une expérience « réussie ».
+
+## 27. Ne jamais croire un agent sur parole
+
+**👁️ Allusion : le Haki de l'observation, encore.**
+
+L'agent a affirmé « je n'ai rien modifié dans `/src` ». Tu ne l'as pas cru sur parole, tu as **vérifié** :
+
+```bash
+git diff -- src/
+```
+
+**Résultat : 0 ligne modifiée.** ✅ Un bon QA vérifie aussi… son agent QA.
+
+---
+
 # 🏆 Le One Piece : le trésor à retenir
 
 ```text
@@ -294,17 +441,22 @@ Prompt flou ──▶ l'IA devine (hallucinations) ──▶ échecs ──▶ b
 
 Solution : un cap clair (R-C-T-C-F) + le bon contexte (#file, onglets, exemples)
          + un contexte tronqué + des tentatives limitées + la relecture humaine du diff
+
+Et pour durer : une fiche de poste permanente (PRRF dans CLAUDE.md) + un Skill partagé
+             + un journal de bord (MEMORY.md) + des sessions courtes, relancées proprement
 ```
 
-**Les 5 règles du capitaine :**
+**Les 7 règles du capitaine :**
 
 1. 🧭 **Fixe le cap** : une intention claire, structurée en R-C-T-C-F.
 2. 🗺️ **Donne la bonne carte** : `#file`, les fichiers de référence ouverts, un exemple à imiter.
 3. ✂️ **Allège le navire** : seulement le contexte utile, et la troncature dans les boucles.
 4. 💰 **Compte tes Berries** : chaque token se paie, la sortie coûte plus cher, et le contexte se repaie à chaque tour.
-5. 👁️ **Relis toujours** : un agent propose, le capitaine valide.
+5. 👁️ **Relis toujours** : un agent propose, le capitaine valide. Et on vérifie ce qu'il affirme.
+6. ⚔️ **Donne un poste à chaque agent** : une fiche de poste PRRF et un Skill partagé, plutôt qu'un couteau suisse.
+7. 📖 **Tiens le journal de bord** : `MEMORY.md` à jour, et une nouvelle session dès qu'une tâche est finie.
 
-## 📖 Glossaire express
+## 📖 Glossaire
 
 | Terme | En une phrase |
 |---|---|
@@ -326,3 +478,16 @@ Solution : un cap clair (R-C-T-C-F) + le bon contexte (#file, onglets, exemples)
 | **Injection SQL** | Une saisie qui se fait passer pour du code SQL |
 | **Requête paramétrée** | Le SQL et les valeurs envoyés séparément à la base |
 | **Diff** | La liste exacte des lignes ajoutées et supprimées par une modification |
+| **Agent spécialisé** | Un LLM bridé par une fiche de poste permanente sur un domaine précis |
+| **System Prompt** | La directive cachée attachée à chaque requête de l'agent |
+| **PRRF** | Persona, Rôle, Règles, Format : les 4 piliers d'une fiche de poste d'agent |
+| **`CLAUDE.md`** | Le fichier d'instructions permanentes de Claude Code, chargé selon le dossier de lancement |
+| **Skill** | Un bloc de consignes réutilisable qui standardise une tâche selon les normes de l'entreprise |
+| **Pattern AAA** | Arrange, Act, Assert : préparer, agir une seule fois, vérifier |
+| **Test de caractérisation** | Un test qui fige le comportement actuel du code, bugs compris, avant une migration |
+| **Couverture de code** | La part du code exécutée par les tests (lignes, branches, fonctions) |
+| **`MEMORY.md`** | Le journal de bord du projet, écrit pour l'IA, lu à chaque initialisation |
+| **Amnésie native** | Un LLM oublie tout d'une session à l'autre |
+| **Saturation du contexte** | Un historique trop long qui noie les instructions de l'agent |
+| **Context Truncation** | Ouvrir une nouvelle session pour repartir d'un contexte propre |
+| **Summarize & Restart** | Résumer les choix validés, puis les coller dans une session vierge |
