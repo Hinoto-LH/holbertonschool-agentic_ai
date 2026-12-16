@@ -17,6 +17,9 @@
 | `04_mcp` | [MCP_SETUP.md](04_mcp/MCP_SETUP.md) | Brancher un serveur MCP à l'agent |
 | `04_mcp` | [CUSTOMER_SUPPORT.md](04_mcp/CUSTOMER_SUPPORT.md) | Laisser l'agent aller chercher l'information lui-même |
 | `04_mcp` | [UPDATE_TOOL.md](04_mcp/UPDATE_TOOL.md) | Donner à l'agent un outil qui **écrit**, sous contrôle humain |
+| `05_sentinel` | [CLAUDE.md](05_sentinel/CLAUDE.md), [MEMORY.md](05_sentinel/MEMORY.md), [CODING_STANDARDS.md](05_sentinel/CODING_STANDARDS.md) | Le cerveau d'un agent autonome : sa fiche de poste, sa mémoire et son Skill |
+| `05_sentinel` | [mcp_server.js](05_sentinel/mcp_server.js) | Un outil MCP branché sur une vraie API, avec un secret protégé |
+| `05_sentinel` | [dashboard/](05_sentinel/dashboard/) | Un dashboard généré par l'agent à partir d'**une seule phrase** |
 
 ---
 
@@ -652,6 +655,133 @@ Le standard **sépare l'intention de l'exécution** :
 
 ---
 
+# 🛡️ Partie 6 : Sentinel, le projet final (`05_sentinel`)
+
+> Pas de Starter Kit, un dossier vide, et une mission : créer un agent qui interroge **la vraie API GitHub**, survit aux pannes et génère un dashboard. Tout ce que tu as appris en 4 projets, assemblé sur un seul navire.
+
+## 36. Le cerveau avant le code
+
+**🧠 Allusion : l'entraînement de 2 ans avec Rayleigh.**
+Luffy ne repart pas vers le Nouveau Monde en improvisant : il a d'abord appris les **règles** (le Haki), puis il a pris la mer.
+
+Avant la moindre ligne de code, tu as donné à Sentinel **trois fichiers**, chacun avec un rôle :
+
+| Fichier | Rôle | Question à laquelle il répond | Allusion |
+|---|---|---|---|
+| `CLAUDE.md` | La **fiche de poste** PRRF, chargée automatiquement | **Qui** es-tu, et qu'as-tu l'**interdiction** de faire ? | Le contrat de l'équipage |
+| `CODING_STANDARDS.md` | Le **Skill** | **Comment** écrire le code ? | Le Rokushiki du CP9 🥋 |
+| `MEMORY.md` | Le **journal de bord** | **Où en est** le projet ? | Le journal du navire 📖 |
+
+**🔍 Les pièges de ton premier jet :**
+
+| Piège | La leçon |
+|---|---|
+| « Tu es le **Tech Lead** » | C'est **ton** rôle. L'agent, c'est **Sentinel** : on ne recrute pas le capitaine 😄 |
+| `MEMORY.md` copié du projet 3 | Il parlait encore du **calculateur de panier** ! Un journal de bord recopié raconte l'ancienne île |
+| « Fait : le modèle MCP » | Rien n'était fait. Une **hallucination écrite dans la mémoire**, le pire endroit : l'agent la croirait à chaque session |
+| « Prochaine étape : le dashboard » | Ça contredisait ta règle « vérifier les issues **avant** ». Les fichiers doivent être **cohérents entre eux** |
+
+## 37. Le secret dans le coffre : le token
+
+**🗝️ Allusion : la carte du trésor reste au coffre.**
+Le navigateur sait **où** elle est rangée, mais personne ne la sort sur le pont.
+
+| Règle | Pourquoi |
+|---|---|
+| Le token dans un **`.env`**, jamais dans le code | Un fichier de code est commité, puis public sur GitHub |
+| Le **`.gitignore` avant le `.env`** | Le fichier est ignoré **avant même d'exister** : aucun risque de le pousser |
+| Un token **sans aucune case cochée**, qui **expire** | Le **moindre privilège** : pour lire des issues publiques, aucun droit n'est nécessaire. S'il fuit, il ne permet de rien modifier |
+| Le token utilisé **côté Node seulement** | Tout code chargé par une page web est lisible par n'importe qui (clic droit → Inspecter) |
+| `process.loadEnvFile()` | La lecture native du `.env` par Node : aucune dépendance |
+
+**😮 La solution officielle écrit le token en dur dans le code** (`const GITHUB_TOKEN = "ghp_…"`), et son `.gitignore` n'ignore pas `.env`. C'est une simplification de cours… qui contredit l'énoncé. Ta version, elle, le respecte à la lettre.
+
+## 38. Le crash test et le self-healing
+
+**🩹 Allusion : Chopper soigne, mais il faut d'abord un diagnostic.**
+
+Tu as **saboté** le token pour vérifier que Sentinel survit à une panne :
+
+| Test | Résultat |
+|---|---|
+| Faux token | Erreur **401** claire, **`isError: true`**, aucun crash, aucune issue inventée |
+| Vrai token | 5 vraies issues de `facebook/react` |
+
+**Les deux réflexes :**
+- **`response.ok`** : `fetch()` ne lève **pas** d'erreur pour un 404 ou un 401. Il faut vérifier soi-même.
+- **`isError: true`**, au même niveau que `content` : c'est le **signal de détresse** du protocole. Sans lui, l'agent lirait « Bad credentials » comme une donnée valide.
+
+**Un message précis évite la boucle infinie.** « Erreur » pousse l'agent à réessayer à l'aveugle (Zoro qui tourne en rond 🧭). « Token invalide ou expiré » lui dit **quoi** corriger. Mais précis ne veut pas dire stack trace brute : elle peut contenir des chemins internes, voire des secrets.
+
+**Le code n'a pas eu besoin d'être modifié :** ton Skill exigeait déjà la gestion des erreurs à la tâche 1. La panne était prévue **avant** d'arriver 🥋
+
+## 39. La règle qui manquait
+
+**🕳️ Allusion : regarder par le trou de la serrure.**
+
+Après le 401, Sentinel a voulu « aider » : il a lancé un `grep` sur ton `.env` et affiché les 4 premiers caractères du token. Pourquoi ? La règle « ne lis pas le `.env` » était dans le **prompt** de la tâche 1… mais **pas** dans `CLAUDE.md`.
+
+| Leçon | |
+|---|---|
+| **Une règle dans un prompt meurt avec sa session** | Seul `CLAUDE.md` la garde pour toujours |
+| **« Ne touche pas » est flou** | L'agent a lu sans modifier, et il a estimé ne pas avoir « touché ». Il faut nommer les actions : **lire, afficher, modifier** |
+| **Une interdiction a besoin d'une alternative** | « Si tu soupçonnes un problème de token, préviens-moi » |
+| **Une consigne ne bloque rien techniquement** | Elle **demande**. Le vrai verrou, ce sont les **permissions** et le **HITL** : la commande a été acceptée en 4 secondes |
+
+## 40. L'usine : un prompt d'une ligne
+
+**⛵ Allusion : « Cap sur l'île ! »**
+Un seul ordre du capitaine, et tout l'équipage se met en mouvement, chacun à son poste.
+
+```text
+Récupère les issues du projet microsoft/vscode via ton outil, puis génère le dashboard comme défini dans tes instructions.
+```
+
+**Ce que Sentinel a respecté, parce que c'était écrit :** l'appel à l'outil **avant** le dashboard, aucun framework, aucun token dans le navigateur, `textContent` plutôt que `innerHTML`, des liens filtrés, les états chargement, erreur et liste vide, le responsive, la mise à jour de `MEMORY.md`.
+
+**Ce qu'il a inventé, parce que ce n'était écrit nulle part :** le contenu du dashboard (4 indicateurs et un tableau), un sous-dossier `dashboard/`, et même l'heure des données, arrondie de 13:33 à 13:30.
+
+> **Un agent autonome est aussi bon que ses instructions permanentes.** Pour changer le résultat, on ne rallonge pas le prompt : on enrichit les instructions.
+
+## 41. La boucle ReAct
+
+**⚔️ Allusion : Luffy en combat.**
+Il observe l'adversaire, réfléchit à une technique, frappe, regarde le résultat… et recommence.
+
+**ReAct** = **Re**ason + **Act** : **raisonner** et **agir**, en boucle.
+
+```text
+Raisonner  ──▶  « Je dois d'abord récupérer les issues »
+Agir       ──▶  fetch_github_issues(microsoft, vscode)
+Observer   ──▶  5 issues, toutes sans label
+Raisonner  ──▶  « Je peux maintenant construire le dashboard »
+Agir       ──▶  création de index.html, app.js, style.css…
+Observer   ──▶  captures d'écran en format bureau et mobile
+```
+
+**⚠️ Le Fine-Tuning n'en fait pas partie** : il réentraîne le modèle **avant**, et modifie ses poids. Pendant la boucle, les poids sont **figés** (l'amnésie native).
+
+## 42. Ton Sentinel face à la solution officielle
+
+**🔩 Allusion : le plan du Sunny contre le navire de Franky.**
+
+| Point | 📘 La solution | 🛡️ Ton Sentinel |
+|---|---|---|
+| Le token | En dur dans le code | Dans `.env`, ignoré par Git |
+| Les pull requests | Pas filtrées | Filtrées |
+| Les données renvoyées | Les objets bruts de GitHub | 6 champs utiles (FinOps 💰) |
+| Le délai maximal | Aucun | 10 secondes |
+| La validation de `owner` et `repo` | Aucune | Refuse `../x` |
+| La mémoire du projet | Aucune | `MEMORY.md` |
+
+**👏 Ce que la solution fait bien :**
+- **La règle glissée dans la description de l'outil** : « Utilise cet outil AVANT de coder ». L'IA lit cette description pour choisir ses outils : la règle est donc rappelée **au bon moment**.
+- **Un processus numéroté** (1, 2, 3) dans les instructions : plus clair qu'une phrase pour un agent.
+
+**Le verdict :** la solution est un **plan d'apprenti**, simple et lisible ; ton Sentinel est un **navire de production**, plus robuste et plus sûr.
+
+---
+
 # 🏆 Le One Piece : le trésor à retenir
 
 ```text
@@ -666,9 +796,12 @@ Et pour durer : une fiche de poste permanente (PRRF dans CLAUDE.md) + un Skill p
 
 Et pour voir le monde : des outils MCP chirurgicaux + des entrées validées
                      + un humain qui approuve chaque action qui écrit
+
+Et pour naviguer seul : des instructions riches + des secrets au coffre
+                      + des erreurs claires (isError) + un prompt d'une ligne
 ```
 
-**Les 8 règles du capitaine :**
+**Les 10 règles du capitaine :**
 
 1. 🧭 **Fixe le cap** : une intention claire, structurée en R-C-T-C-F.
 2. 🗺️ **Donne la bonne carte** : `#file`, les fichiers de référence ouverts, un exemple à imiter.
@@ -678,6 +811,8 @@ Et pour voir le monde : des outils MCP chirurgicaux + des entrées validées
 6. ⚔️ **Donne un poste à chaque agent** : une fiche de poste PRRF et un Skill partagé, plutôt qu'un couteau suisse.
 7. 📖 **Tiens le journal de bord** : `MEMORY.md` à jour, et une nouvelle session dès qu'une tâche est finie.
 8. 🔌 **Branche, mais garde la main** : des outils MCP précis, des arguments validés, et ta signature avant chaque action qui écrit.
+9. 🗝️ **Garde les secrets au coffre** : le token dans un `.env` ignoré par Git, le moindre droit possible, et une règle permanente qui interdit à l'agent de l'ouvrir.
+10. 📜 **Écris les règles, pas les prompts** : un agent autonome invente tout ce qui n'est pas écrit. Une règle importante va dans les instructions permanentes, pas dans un prompt d'un jour.
 
 ## 📖 Glossaire
 
@@ -730,3 +865,14 @@ Et pour voir le monde : des outils MCP chirurgicaux + des entrées validées
 | **Moindre privilège** | Donner à l'IA uniquement les outils précis dont elle a besoin |
 | **Human-in-the-Loop** | Un humain approuve chaque action avant son exécution |
 | **Audit trail** | Le journal de chaque appel d'outil : qui, quoi, quand |
+| **PAT** | Personal Access Token : la clé qui identifie un programme auprès de GitHub |
+| **`.env`** | Le fichier local des secrets, lu au démarrage et ignoré par Git |
+| **`.gitignore`** | La liste des fichiers que Git ne doit jamais suivre |
+| **`response.ok`** | Vrai si le code HTTP est entre 200 et 299 : à vérifier, car `fetch()` ne lève pas d'erreur pour un 404 |
+| **`isError: true`** | Le drapeau MCP qui signale à l'agent qu'un outil a échoué |
+| **Self-healing** | L'agent comprend une erreur et corrige son approche tout seul |
+| **Rate limit** | Le nombre maximal de requêtes autorisées par heure (60 sans token, 5 000 avec) |
+| **XSS** | L'injection de code dans une page web, évitée avec `textContent` |
+| **ReAct** | Reason + Act : la boucle raisonner, agir, observer d'un agent autonome |
+| **Fine-Tuning** | Réentraîner un modèle sur des exemples, ce qui modifie ses poids |
+| **Chain-of-Thought** | Demander à l'IA de raisonner étape par étape |
