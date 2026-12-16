@@ -1,0 +1,223 @@
+:root {
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #dde1e6;
+  --color-text: #1b1f24;
+  --color-text-muted: #59636e;
+  --color-accent: #0b5cad;
+  --color-chip-bg: #eef1f4;
+  --color-error-bg: #fdecec;
+  --color-error-text: #9b1c1c;
+  --radius: 8px;
+  --space: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0f1215;
+    --color-surface: #181c20;
+    --color-border: #2c3238;
+    --color-text: #e6e9ec;
+    --color-text-muted: #9aa4ae;
+    --color-accent: #6cb3ff;
+    --color-chip-bg: #252b31;
+    --color-error-bg: #3a1717;
+    --color-error-text: #ffb4b4;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: calc(var(--space) * 2) var(--space);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+.page-header,
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+h1 {
+  margin: 4px 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0 0 calc(var(--space) * 1.5);
+  color: var(--color-text-muted);
+}
+
+/* États : chargement, erreur, liste vide */
+.status {
+  padding: var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.status[data-state="error"] {
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+}
+
+.status[data-state="error"]::before {
+  content: "⚠ Erreur : ";
+  font-weight: 600;
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space);
+  margin-bottom: calc(var(--space) * 2);
+}
+
+.stat-tile {
+  padding: var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.stat-label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.stat-value {
+  margin: 4px 0 0;
+  font-size: 1.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.issues h2 {
+  font-size: 1.15rem;
+}
+
+.issue-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.issue-table th,
+.issue-table td {
+  padding: 12px var(--space);
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.issue-table th {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.issue-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cell-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.cell-title a {
+  color: var(--color-accent);
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.cell-title a:hover,
+.cell-title a:focus-visible {
+  text-decoration: underline;
+}
+
+.label-chip {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-chip-bg);
+  font-size: 0.8rem;
+}
+
+.label-none {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+time {
+  white-space: nowrap;
+}
+
+/* Sur mobile, chaque ligne devient une carte : un tableau large déborderait */
+@media (max-width: 700px) {
+  .issue-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .issue-table,
+  .issue-table tbody,
+  .issue-table tr,
+  .issue-table td {
+    display: block;
+  }
+
+  .issue-table tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .issue-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .issue-table td {
+    padding: 4px var(--space);
+    border-bottom: none;
+  }
+
+  .issue-table td::before {
+    content: attr(data-heading) " : ";
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .issue-table td.cell-title::before {
+    content: none;
+  }
+}

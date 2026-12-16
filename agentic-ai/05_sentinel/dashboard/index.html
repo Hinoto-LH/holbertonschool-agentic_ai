@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sentinel — Issues</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <p class="eyebrow">Sentinel · tableau de bord</p>
+    <h1>Issues ouvertes de <span id="repo-name">…</span></h1>
+    <p class="meta">Données récupérées le <time id="fetched-at">…</time></p>
+  </header>
+
+  <main>
+    <p id="status" class="status" role="status" aria-live="polite">Chargement des issues…</p>
+
+    <section id="summary" class="summary" aria-label="Indicateurs" hidden>
+      <article class="stat-tile">
+        <h2 class="stat-label">Issues affichées</h2>
+        <p class="stat-value" id="stat-count"></p>
+      </article>
+      <article class="stat-tile">
+        <h2 class="stat-label">Auteurs distincts</h2>
+        <p class="stat-value" id="stat-authors"></p>
+      </article>
+      <article class="stat-tile">
+        <h2 class="stat-label">Sans label (à trier)</h2>
+        <p class="stat-value" id="stat-unlabeled"></p>
+      </article>
+      <article class="stat-tile">
+        <h2 class="stat-label">Plus récente</h2>
+        <p class="stat-value" id="stat-latest"></p>
+      </article>
+    </section>
+
+    <section id="issues" class="issues" aria-labelledby="issues-title" hidden>
+      <h2 id="issues-title">Les 5 issues les plus récentes</h2>
+      <table class="issue-table">
+        <thead>
+          <tr>
+            <th scope="col">N°</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Auteur</th>
+            <th scope="col">Labels</th>
+            <th scope="col">Créée</th>
+          </tr>
+        </thead>
+        <tbody id="issue-rows"></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

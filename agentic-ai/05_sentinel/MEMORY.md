@@ -17,4 +17,11 @@
 - Fait : CLAUDE.md MEMORY.md et CODING_STANDARDS.md
 - Fait : serveur MCP avec l'outil `fetch_github_issues` (5 issues ouvertes les plus récentes, sans les PR), configs `.vscode/mcp.json` et `.mcp.json`, `.env.example`.
 - Fait (2026-12-16) : outil `fetch_github_issues` testé avec succès sur `octocat/Hello-World` (5 issues renvoyées : numéro, titre, auteur, labels, date, URL).
-- Prochaine étape : coder le dashboard (Vanilla JS) à partir des issues récupérées.
+- Fait (2026-12-16) : dashboard `dashboard/` pour `microsoft/vscode` (index.html, style.css, app.js, issues.service.js, issues.json). Indicateurs + tableau des 5 issues, états chargement/erreur/vide, responsive (cartes sous 700 px), mode sombre.
+- Prochaine étape : générer `issues.json` automatiquement (script Node qui réutilise `github.service.js`) au lieu de le recopier depuis la sortie de l'outil MCP.
+
+## 📐 Décisions Architecturales (dashboard, 2026-12-16)
+- Le navigateur ne contacte jamais l'API GitHub : il lit `dashboard/issues.json`, un instantané sans token issu de `fetch_github_issues`.
+- Données GitHub insérées avec `textContent` ; les liens ne sont acceptés que s'ils commencent par `https://github.com/`.
+- Lancement : `cd dashboard && python3 -m http.server 8000`, puis ouvrir http://localhost:8000 (`fetch()` est bloqué en `file://`).
+- Règle (CLAUDE.md) : Sentinel ne lit, n'affiche ni ne modifie jamais `.env` ; en cas de doute sur le token, il prévient l'utilisateur.
