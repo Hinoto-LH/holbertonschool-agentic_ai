@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "sentinel-github": {
+      "type": "stdio",
+      "command": "/usr/bin/env",
+      "args": ["node", "/Users/hinoto/holbertonschool-agentic_ai/agentic-ai/05_sentinel/mcp_server.js"]
+    }
+  }
+}
