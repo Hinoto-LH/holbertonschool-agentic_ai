@@ -1,0 +1,9 @@
+services:
+  tasks-watcher:
+    build: .
+    container_name: tasks-watcher
+    volumes:
+      # Le dossier du projet, monté en lecture seule (ENF-08).
+      # Un dossier, et non le fichier seul, pour que la suppression puis la
+      # recréation de tasks.json sur l'hôte restent visibles (CA-04, CA-05).
+      - ./:/data:ro
